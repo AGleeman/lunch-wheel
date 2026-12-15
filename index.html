@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>中午吃什么？幸运大转盘</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">🍽️</span>
+        <div class="title-wrap">
+          <input
+            id="wheelTitleInput"
+            class="title-input"
+            type="text"
+            maxlength="24"
+            value="中午吃什么？"
+            aria-label="转盘标题"
+            title="点击可修改转盘标题"
+          />
+          <span class="subtitle">自定义今日菜单 · 滑动或长按调整力度</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="soundToggle" class="btn btn-ghost" type="button" aria-pressed="true">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">音效开</span>
+        </button>
+        <div class="record-control" role="group" aria-label="录屏控制">
+          <select id="recordModeSelect" class="record-mode-select" aria-label="录屏模式">
+            <option value="wheel">转盘短视频</option>
+            <option value="screen">整页录屏</option>
+          </select>
+          <button id="recordToggleBtn" class="btn btn-record" type="button">
+            <span id="recordDot" class="record-dot" aria-hidden="true"></span>
+            <span id="recordBtnLabel">开始录屏</span>
+          </button>
+        </div>
+        <button id="shareBtn" class="btn btn-accent" type="button">
+          <span>🔗</span>
+          <span>分享菜单</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="sharedBanner" class="shared-banner hidden" role="status">
+      <div class="shared-banner-text">
+        <span>✨</span>
+        <span>已加载朋友分享的菜单，可直接开转或按需调整！</span>
+      </div>
+      <button id="dismissSharedBanner" class="banner-close" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <div id="recordStatusBar" class="record-status-bar hidden" role="status" aria-live="polite">
+      <div class="record-status-info">
+        <span class="record-dot is-live" aria-hidden="true"></span>
+        <span id="recordModeHint">正在录制：转盘短视频</span>
+        <span id="recordTimer" class="record-timer">00:00</span>
+      </div>
+      <button id="stopRecordBarBtn" class="btn btn-sm btn-danger" type="button">停止并保存</button>
+    </div>
+
+    <main class="main-grid">
+      <!-- 左侧：转盘与力度控制 -->
+      <section class="card wheel-panel" aria-label="转盘与力度控制">
+        <div class="wheel-stage">
+          <div id="wheelPointer" class="wheel-pointer" aria-hidden="true">
+            <svg viewBox="0 0 44 54" width="40" height="50">
+              <defs>
+                <linearGradient id="pointerGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FF4D4D" />
+                  <stop offset="100%" stop-color="#D90429" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M22 52 L5 18 A18 18 0 1 1 39 18 Z"
+                fill="url(#pointerGrad)"
+                stroke="#FFF9F2"
+                stroke-width="3"
+              />
+              <circle cx="22" cy="18" r="6" fill="#FFF9F2" />
+            </svg>
+          </div>
+
+          <div class="wheel-canvas-wrap">
+            <canvas id="wheelCanvas" aria-label="幸运大转盘"></canvas>
+            <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+            <button
+              id="centerSpinBtn"
+              class="center-spin-btn"
+              type="button"
+              title="点击开转或长按蓄力"
+            >
+              <span class="center-spin-main">开转</span>
+              <span class="center-spin-sub">长按蓄力</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="force-panel">
+          <div class="force-header">
+            <div class="force-title-group">
+              <span class="force-label">旋转力度</span>
+              <span id="forceValue" class="force-badge">55%</span>
+            </div>
+            <span id="forceHint" class="force-hint">预计约 6.5 圈 · 5.2 秒</span>
+          </div>
+
+          <div class="force-meter" aria-hidden="true">
+            <div id="forceMeterFill" class="force-meter-fill"></div>
+          </div>
+
+          <input
+            id="forceSlider"
+            class="force-slider"
+            type="range"
+            min="10"
+            max="100"
+            step="1"
+            value="55"
+            aria-label="调整旋转力度"
+          />
+
+          <div class="force-presets" role="group" aria-label="快捷力度预设">
+            <button class="preset-btn" type="button" data-force="25">轻柔 25%</button>
+            <button class="preset-btn active" type="button" data-force="55">适中 55%</button>
+            <button class="preset-btn" type="button" data-force="80">大力 80%</button>
+            <button class="preset-btn" type="button" data-force="100">暴走 100%</button>
+          </div>
+
+          <button id="spinBtn" class="btn btn-primary spin-btn" type="button">
+            <span id="spinBtnText">点击开转 · 长按蓄力</span>
+          </button>
+          <p class="spin-tip">提示：直接点击按滑块力度转；长按按钮或按住空格键可动态蓄力，松手发射！</p>
+        </div>
+      </section>
+
+      <!-- 右侧：菜单自定义与记录 -->
+      <section class="card menu-panel" aria-label="菜单管理">
+        <div class="panel-header">
+          <div>
+            <h2>今日候选菜单</h2>
+            <p id="activeCountHint" class="panel-sub">共 8 项 · 8 项参与抽签</p>
+          </div>
+          <div class="template-group" role="group" aria-label="快捷菜单模板">
+            <button class="chip-btn" type="button" data-template="daily">打工人日常</button>
+            <button class="chip-btn" type="button" data-template="light">减脂轻食</button>
+            <button class="chip-btn" type="button" data-template="heavy">重口味解馋</button>
+            <button class="chip-btn" type="button" data-template="tea">下午茶</button>
+          </div>
+        </div>
+
+        <form id="addItemForm" class="add-form">
+          <input
+            id="itemInput"
+            class="text-input"
+            type="text"
+            maxlength="24"
+            placeholder="输入想吃的菜名或店名，回车添加..."
+            autocomplete="off"
+          />
+          <button id="addItemBtn" class="btn btn-secondary" type="submit">添加</button>
+        </form>
+
+        <div class="toolbar">
+          <button id="toggleBatchBtn" class="tool-btn" type="button">📝 批量编辑</button>
+          <button id="shuffleBtn" class="tool-btn" type="button">🔀 打乱顺序</button>
+          <button id="enableAllBtn" class="tool-btn" type="button">✅ 全部启用</button>
+          <button id="resetDefaultBtn" class="tool-btn" type="button">↺ 恢复默认</button>
+        </div>
+
+        <div id="batchEditor" class="batch-editor hidden">
+          <label for="batchTextarea" class="batch-label">每行一个菜名（空行自动忽略，最多 36 项）：</label>
+          <textarea
+            id="batchTextarea"
+            class="batch-textarea"
+            rows="6"
+            placeholder="黄焖鸡米饭&#10;隆江猪脚饭&#10;麻辣香锅"
+          ></textarea>
+          <div class="batch-actions">
+            <button id="cancelBatchBtn" class="btn btn-ghost btn-sm" type="button">取消</button>
+            <button id="applyBatchBtn" class="btn btn-secondary btn-sm" type="button">应用到转盘</button>
+          </div>
+        </div>
+
+        <ul id="itemList" class="item-list" aria-label="候选菜品列表"></ul>
+
+        <div class="history-section">
+          <div class="history-header">
+            <h3>最近抽签记录</h3>
+            <button id="clearHistoryBtn" class="link-btn" type="button">清空记录</button>
+          </div>
+          <ul id="historyList" class="history-list"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 结果弹窗 -->
+  <div id="resultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="modal-card">
+      <div class="modal-emoji" aria-hidden="true">🎉</div>
+      <p class="modal-kicker">天意已定，今天就吃</p>
+      <h2 id="resultTitle" class="modal-result">黄焖鸡米饭</h2>
+      <p id="resultSub" class="modal-sub">力度 55% · 旋转 6.5 圈</p>
+      <p id="resultComment" class="modal-comment">香气扑鼻，干饭人冲！</p>
+      <div class="modal-actions">
+        <button id="acceptResultBtn" class="btn btn-primary" type="button">就吃这个！</button>
+        <button id="excludeAndSpinBtn" class="btn btn-ghost" type="button">不想吃，排除后再转</button>
+        <button id="spinAgainBtn" class="btn btn-secondary" type="button">再转一次</button>
+        <button id="stopRecordFromModalBtn" class="btn btn-record-stop hidden" type="button">⏹ 停止录屏并预览视频</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 录屏预览弹窗 -->
+  <div id="recordModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="recordModalTitle">
+    <div class="modal-card record-modal-card">
+      <h2 id="recordModalTitle" class="modal-result record-modal-title">🎬 录屏已完成</h2>
+      <p id="recordMeta" class="modal-sub">视频已就绪</p>
+      <video id="recordPreviewVideo" class="record-preview-video" controls playsinline></video>
+      <div class="modal-actions">
+        <button id="downloadVideoBtn" class="btn btn-primary" type="button">⬇️ 下载视频</button>
+        <button id="reRecordBtn" class="btn btn-ghost" type="button">再录一段</button>
+        <button id="closeRecordModalBtn" class="btn btn-secondary" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
